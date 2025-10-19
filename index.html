@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BBH+Sans+Hegarty&family=Kite+One&family=Love+Ya+Like+A+Sister&family=Open+Sans:ital,wght@0,300..800;1,300..800&family=Oswald:wght@200..700&family=Playwrite+AU+QLD:wght@100..400&display=swap" rel="stylesheet">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>Nile Travel Agency🇪🇹🇨🇦</title>
+  <style>
+  h2,h3,h4,h5,p,h1{
+    font-family: "Open Sans", sans-serif;
+  }
+    :root{--cam-size:220px;--accent: #4A70BF}
+    html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;background:#f6f8fb;color:#111}
+    .wrap{max-width:420px;margin:18px auto;padding:14px;text-align:center}
+    h1{font-size:18px;margin:6px 0 12px}
+    .camera-frame{position:relative;width:100%;display:flex;justify-content:center}
+   #video{
+  width:var(--cam-size);
+  height:var(--cam-size);
+  background:#000;
+  object-fit:cover;
+  border-radius:50%;         /* make round */
+  clip-path:circle(50%);     /* hide square edges completely */
+}
+
+    .guide{
+      position:absolute;
+      top:50%;left:50%;
+      transform:translate(-50%,-50%);
+      width:140px;height:140px;
+      border-radius:50%;
+      border:3px solid var(--accent);
+      pointer-events:none;
+    }
+    .hint{font-size:13px;color:#444;margin-top:10px}
+    .controls{display:flex;gap:10px;justify-content:center;margin-top:12px}
+    button, a.btn{background:var(--accent);color:#fff;border:0;padding:10px 14px;border-radius:8px;font-size:15px;box-shadow:0 2px 6px rgba(11,132,255,0.22)}
+    button.secondary{background:#fff;color:#111;border:1px solid #ddd;box-shadow:none}
+    #photo{width:200px;height:200px;border-radius:50%;object-fit:cover;display:none;margin:12px auto}
+    .small{font-size:13px;color:#666}
+    @media (max-width:420px){:root{--cam-size:36vw}}
+  </style>
+</head>
+<body>
+  <h2 style="text-align: center;">Nile Travel Agency🇪🇹🇨🇦</h2>
+  <hr>
+  <br>
+  <div class="wrap">
+    <h1>አይንዎን ያስገቡ</h1>
+
+    <div class="camera-frame">
+      <video id="video" autoplay playsinline muted></video>
+      <div class="guide" aria-hidden="true"></div>
+    </div>
+
+    <div class="hint">አይንዎን ከላይ ባለው ክብ ውስጥ ያስገቡ</div>
+
+    <div class="controls">
+      <button id="openBtn"> Camera ይክፈቱ</button>
+      <button id="captureBtn" class="secondary" style="display:none">አንሳ</button>
+      <button id="retakeBtn" style="display:none" class="secondary">እንደገና አንሳ</button>
+      <a id="continueBtn" class="btn" style="display:none">ቀጥል</a>
+    </div>
+
+    <img id="photo" alt="Captured eye" />
+    <div class="small" id="status"></div>
+  </div>
+
+  <script>
+    const openBtn = document.getElementById('openBtn');
+    const captureBtn = document.getElementById('captureBtn');
+    const retakeBtn = document.getElementById('retakeBtn');
+    const continueBtn = document.getElementById('continueBtn');
+    const video = document.getElementById('video');
+    const photo = document.getElementById('photo');
+    const status = document.getElementById('status');
+
+    let stream = null;
+
+    function log(msg){ status.textContent = msg }
+
+    async function openCamera(){
+      try{
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width:{ideal:1280}, height:{ideal:1280} }, audio:false });
+        video.srcObject = stream;
+        captureBtn.style.display = 'inline-block';
+        openBtn.style.display = 'none';
+        log('Camera ተከፍቷል — አይንዎን ከላይ ባለው ክብ ውስጥ በማስገባት አንሳ ሚለውን ይጫኑ.');
+      }catch(err){
+        console.error(err);
+        if(err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError'){
+          alert('Camera permission denied. Please allow camera access and ensure you are using HTTPS.');
+          log('Permission denied: unable to access camera.');
+        } else {
+          alert('Cannot open camera. Make sure your device supports camera access.');
+          log('Error opening camera: ' + err.message);
+        }
+      }
+    }
+
+    function stopCamera(){
+      if(!stream) return;
+      stream.getTracks().forEach(t=>t.stop());
+      stream = null;
+      video.srcObject = null;
+    }
+
+    function cropCircleImage(){
+      const size = Math.min(video.videoWidth, video.videoHeight);
+      const canvas = document.createElement('canvas');
+      const outSize = 800;
+      canvas.width = outSize; canvas.height = outSize;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0,0,outSize,outSize);
+      ctx.beginPath();
+      ctx.arc(outSize/2, outSize/2, outSize/2, 0, Math.PI*2);
+      ctx.closePath();
+      ctx.clip();
+      const sx = (video.videoWidth - size)/2;
+      const sy = (video.videoHeight - size)/2;
+      ctx.drawImage(video, sx, sy, size, size, 0, 0, outSize, outSize);
+      return canvas.toDataURL('image/jpeg',0.92);
+    }
+
+    captureBtn.addEventListener('click', ()=>{
+      if(!stream){ alert('Camera not open'); return; }
+      const dataUrl = cropCircleImage();
+      photo.src = dataUrl;
+      photo.style.display = 'block';
+      stopCamera();
+      captureBtn.style.display = 'none';
+      retakeBtn.style.display = 'inline-block';
+      continueBtn.style.display = 'inline-block';
+      log('ተነስቷል. ቀጥል ወይስ እንደገና አንሳ.');
+      if(navigator.vibrate) navigator.vibrate(60);
+    });
+
+    openBtn.addEventListener('click', openCamera);
+
+    retakeBtn.addEventListener('click', ()=>{
+      photo.style.display = 'none';
+      continueBtn.style.display = 'none';
+      retakeBtn.style.display = 'none';
+      openBtn.style.display = 'inline-block';
+      log('');
+    });
+
+    continueBtn.addEventListener('click', ()=>{
+      window.location.href = "https://nile-travel-agency-sucessfull.vercel.app/";
+    });
+
+    (function check(){
+      if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+        openBtn.disabled = true;
+        openBtn.textContent = 'Camera not supported';
+        log('Your browser does not support camera access. Use a modern browser with HTTPS.');
+      }
+    })();
+  </script>
+</body>
+</html>
